@@ -1,0 +1,738 @@
+{
+  "metadata": {
+    "analysisTimestamp": "2025-01-20T10:30:00Z",
+    "projectName": "ACME Legacy E-Commerce Application",
+    "projectVersion": "2.3.1-SNAPSHOT",
+    "totalFiles": 10,
+    "totalJavaClasses": 9,
+    "totalLinesOfCode": 2688,
+    "primaryLanguage": "Java",
+    "buildSystem": "Maven",
+    "targetStack": ".NET"
+  },
+  "technologyStack": {
+    "current": {
+      "language": "Java 8",
+      "framework": "Spring Framework 4.3.21.RELEASE",
+      "orm": "Hibernate 4.3.11.Final",
+      "servletApi": "2.5",
+      "database": "MySQL 5.1.47",
+      "logging": ["log4j 1.2.17", "slf4j 1.7.21"],
+      "packaging": "WAR (Web Archive)"
+    },
+    "securityIssues": [
+      {
+        "component": "Spring Framework 4.3.21",
+        "severity": "CRITICAL",
+        "issue": "Multiple CVEs including remote code execution",
+        "recommendation": "Upgrade to Spring Boot 3.x immediately"
+      },
+      {
+        "component": "Java 8",
+        "severity": "HIGH",
+        "issue": "End of public updates since January 2019",
+        "recommendation": "Migrate to Java 17 LTS or Java 21 LTS"
+      },
+      {
+        "component": "log4j 1.2.17",
+        "severity": "CRITICAL",
+        "issue": "Known vulnerabilities including Log4Shell family",
+        "recommendation": "Migrate to modern logging framework"
+      },
+      {
+        "component": "Servlet API 2.5",
+        "severity": "MEDIUM",
+        "issue": "Released in 2005, lacks modern security features",
+        "recommendation": "Migrate to modern web framework"
+      }
+    ]
+  },
+  "architecturalMetrics": {
+    "couplingMetrics": {
+      "tightlyCoupledComponents": 8,
+      "averageDependenciesPerClass": 4.2,
+      "maximumFanIn": 8,
+      "maximumFanOut": 5,
+      "circularDependencies": 1
+    },
+    "complexityMetrics": {
+      "godClasses": 1,
+      "godClassMaxSize": 419,
+      "anemicDomainModels": 2,
+      "layerViolations": 7,
+      "largestMethod": "generateSalesReport (45 LOC)",
+      "classesWithBusinessLogic": 6
+    },
+    "layerAnalysis": {
+      "uiLayer": {
+        "classes": 1,
+        "linesOfCode": 606,
+        "violations": ["Direct data access", "Business logic in controller", "Session management"]
+      },
+      "serviceLayer": {
+        "classes": 2,
+        "linesOfCode": 716,
+        "violations": ["Circular dependencies", "God class dependency", "Mixed concerns"]
+      },
+      "dataLayer": {
+        "classes": 2,
+        "linesOfCode": 463,
+        "violations": ["Business logic in repositories", "Tight coupling to utilities", "Caching concerns"]
+      },
+      "utilityLayer": {
+        "classes": 1,
+        "linesOfCode": 419,
+        "violations": ["God class", "Violates SRP", "Cross-layer dependencies"]
+      },
+      "domainLayer": {
+        "classes": 2,
+        "linesOfCode": 114,
+        "violations": ["Anemic domain models", "No business behavior"]
+      }
+    }
+  },
+  "criticalFindings": [
+    {
+      "id": "CD-001",
+      "severity": "CRITICAL",
+      "category": "Circular Dependency",
+      "title": "OrderService and CustomerService Circular Dependency",
+      "description": "OrderService and CustomerService have bidirectional dependencies, creating tight coupling and making independent testing impossible.",
+      "location": {
+        "files": [
+          "com/acme/core/OrderService.java (line 40)",
+          "com/acme/core/CustomerService.java (line 37)"
+        ]
+      },
+      "impact": {
+        "testability": "Cannot unit test services in isolation",
+        "maintainability": "Changes in one service cascade to the other",
+        "deployability": "Cannot deploy services independently",
+        "riskLevel": "HIGH"
+      },
+      "modernizationRecommendation": {
+        "dotnetPattern": "Domain Events with MediatR",
+        "approach": "Replace synchronous service calls with asynchronous domain events",
+        "implementation": [
+          "Define domain events: CustomerEligibilityCheckedEvent, OrderCreatedEvent",
+          "Use MediatR for event publishing and handling",
+          "Implement INotificationHandler<T> in separate handlers",
+          "Eliminate direct service-to-service calls"
+        ],
+        "effortEstimate": "3-5 days per service boundary"
+      }
+    },
+    {
+      "id": "GC-001",
+      "severity": "CRITICAL",
+      "category": "God Class Anti-Pattern",
+      "title": "ApplicationUtility God Class",
+      "description": "ApplicationUtility contains 419 lines with 20+ different responsibilities, violating Single Responsibility Principle and creating system-wide coupling.",
+      "location": {
+        "files": ["com/acme/utils/ApplicationUtility.java"]
+      },
+      "responsibilities": [
+        "Database access (raw SQL)",
+        "Order calculations",
+        "Customer validation",
+        "Email sending",
+        "Reporting",
+        "Session management",
+        "File handling",
+        "Configuration",
+        "Caching",
+        "Audit logging",
+        "Payment processing",
+        "Inventory management"
+      ],
+      "dependents": [
+        "OrderService",
+        "CustomerService",
+        "OrderRepository",
+        "CustomerRepository",
+        "OrderController",
+        "DatabaseConfiguration"
+      ],
+      "impact": {
+        "testability": "Difficult to mock, requires entire god class",
+        "maintainability": "Single class requires understanding entire system",
+        "riskLevel": "CRITICAL"
+      },
+      "modernizationRecommendation": {
+        "dotnetPattern": "Decompose into focused services with dependency injection",
+        "approach": "Extract separate services with single responsibilities",
+        "implementation": [
+          "IEmailService (using SMTP or Azure Communication Services)",
+          "IValidationService (using FluentValidation)",
+          "ICacheService (using IMemoryCache or Redis)",
+          "IAuditService (using aspect-oriented programming)",
+          "IReportingService (CQRS with separate read models)",
+          "IPaymentService (separate payment gateway integration)",
+          "IInventoryService (bounded context for inventory)",
+          "Register all services in DI container",
+          "Use constructor injection for dependencies"
+        ],
+        "dotnetEquivalents": {
+          "emailSending": "IEmailSender with SMTP or SendGrid/Azure",
+          "validation": "FluentValidation with validation pipeline",
+          "caching": "IMemoryCache or IDistributedCache (Redis)",
+          "audit": "ActionFilter or MediatR pipeline behavior",
+          "reporting": "Separate reporting API with Dapper",
+          "configuration": "IOptions<T> pattern with strongly-typed config"
+        },
+        "effortEstimate": "2-3 weeks for complete decomposition"
+      }
+    },
+    {
+      "id": "LV-001",
+      "severity": "HIGH",
+      "category": "Layer Violation",
+      "title": "UI Layer Directly Accessing Data Layer",
+      "description": "OrderController bypasses service layer and directly accesses OrderRepository and ProductRepository, violating layered architecture.",
+      "location": {
+        "files": [
+          "com/acme/ui/OrderController.java (lines 46, 49, 162, 234, 249, 311, 377)"
+        ]
+      },
+      "violations": [
+        "Direct repository injection in controller (line 46)",
+        "Direct data access in listOrders() (line 78)",
+        "Direct product lookup in createOrder() (line 162)",
+        "Direct order fetch in viewOrder() (line 234)",
+        "Direct order item fetch (line 249)"
+      ],
+      "impact": {
+        "maintainability": "Business logic scattered across layers",
+        "testability": "Controllers coupled to data infrastructure",
+        "flexibility": "Cannot change data access without modifying UI",
+        "riskLevel": "HIGH"
+      },
+      "modernizationRecommendation": {
+        "dotnetPattern": "Clean Architecture with CQRS",
+        "approach": "Enforce strict layer boundaries with interface-based separation",
+        "implementation": [
+          "Create ASP.NET Core Web API controllers",
+          "Define command/query DTOs for data transfer",
+          "Implement MediatR commands: CreateOrderCommand, CancelOrderCommand",
+          "Implement MediatR queries: GetOrderQuery, GetCustomerOrdersQuery",
+          "Use AutoMapper for DTO mapping",
+          "Controllers only depend on IMediator interface",
+          "No direct repository access from presentation layer"
+        ],
+        "layerStructure": {
+          "presentation": "OrdersController : ControllerBase",
+          "application": "CreateOrderCommandHandler : IRequestHandler<CreateOrderCommand, OrderDto>",
+          "domain": "Order aggregate with business rules",
+          "infrastructure": "OrderRepository : IOrderRepository"
+        },
+        "effortEstimate": "1-2 weeks per major controller"
+      }
+    },
+    {
+      "id": "AD-001",
+      "severity": "MEDIUM",
+      "category": "Anemic Domain Model",
+      "title": "Order and Customer Entities Lack Business Logic",
+      "description": "Domain entities (Order, Customer) contain only getters/setters with zero business behavior, forcing business logic into service layers.",
+      "location": {
+        "files": [
+          "com/acme/core/Order.java",
+          "com/acme/core/Customer.java"
+        ]
+      },
+      "missingBusinessLogic": [
+        "Order status transition validation",
+        "Order cancellation rules",
+        "Customer eligibility checks",
+        "Loyalty tier calculation",
+        "Discount application rules",
+        "Payment validation"
+      ],
+      "impact": {
+        "maintainability": "Business rules scattered across service layer",
+        "domainClarity": "Domain model doesn't represent business concepts",
+        "riskLevel": "MEDIUM"
+      },
+      "modernizationRecommendation": {
+        "dotnetPattern": "Rich Domain Model with Domain-Driven Design",
+        "approach": "Move business logic into domain entities and value objects",
+        "implementation": [
+          "Create Order aggregate root with business methods",
+          "Implement methods: CanCancel(), CanModify(), Cancel(reason), Ship(tracking)",
+          "Use C# records for value objects: Money, OrderStatus, TrackingNumber",
+          "Implement domain events: OrderCancelled, OrderShipped, PaymentProcessed",
+          "Add domain validation using guard clauses",
+          "Customer aggregate: UpgradeLoyaltyTier(), ApplyDiscount(), IsEligibleForOrder()",
+          "Use private setters and factory methods for entity creation",
+          "Enforce invariants in domain entities"
+        ],
+        "exampleCode": "public class Order : AggregateRoot\n{\n    public OrderStatus Status { get; private set; }\n    \n    public void Cancel(string reason)\n    {\n        if (!CanCancel())\n            throw new InvalidOperationException();\n        \n        Status = OrderStatus.Cancelled;\n        AddDomainEvent(new OrderCancelledEvent(Id, reason));\n    }\n    \n    public bool CanCancel() => Status != OrderStatus.Shipped && Status != OrderStatus.Completed;\n}",
+        "effortEstimate": "1 week per aggregate"
+      }
+    },
+    {
+      "id": "BL-001",
+      "severity": "MEDIUM",
+      "category": "Business Logic in Wrong Layer",
+      "title": "Business Logic in Data Repositories",
+      "description": "OrderRepository contains business validation, status transition logic, and business rules that should be in service or domain layer.",
+      "location": {
+        "files": ["com/acme/data/OrderRepository.java"]
+      },
+      "violations": [
+        "Business validation in save() method (lines 47-54)",
+        "Status transition validation (line 166)",
+        "Order visibility business rules (line 351)",
+        "Inventory availability checks (line 381)",
+        "Customer statistics updates (line 336)"
+      ],
+      "impact": {
+        "testability": "Business logic tied to data access infrastructure",
+        "reusability": "Cannot reuse business rules outside repository",
+        "riskLevel": "MEDIUM"
+      },
+      "modernizationRecommendation": {
+        "dotnetPattern": "Repository Pattern with Domain Services",
+        "approach": "Keep repositories purely for data access, move logic to domain",
+        "implementation": [
+          "Repository only contains: Add, Update, Delete, Find methods",
+          "No business validation in repositories",
+          "Use Entity Framework Core for data access",
+          "Implement specification pattern for complex queries",
+          "Move validation to domain entities",
+          "Move business rules to domain services",
+          "Use FluentValidation for cross-cutting validation"
+        ],
+        "repositoryInterface": "public interface IOrderRepository\n{\n    Task<Order> GetByIdAsync(Guid id);\n    Task<IEnumerable<Order>> GetByCustomerIdAsync(Guid customerId);\n    Task AddAsync(Order order);\n    Task UpdateAsync(Order order);\n    Task DeleteAsync(Guid id);\n}",
+        "effortEstimate": "3-5 days per repository"
+      }
+    }
+  ],
+  "dependencyAnalysis": {
+    "circularDependencies": [
+      {
+        "cycle": "OrderService → CustomerService → OrderService",
+        "description": "OrderService.createOrder() calls CustomerService.isCustomerEligible() which calls OrderService.getCustomerOrders()",
+        "breakingStrategy": "Use domain events or introduce interface segregation"
+      }
+    ],
+    "tightCoupling": [
+      {
+        "component": "ApplicationUtility",
+        "coupledTo": ["OrderService", "CustomerService", "OrderRepository", "CustomerRepository", "OrderController", "DatabaseConfiguration"],
+        "fanIn": 6,
+        "description": "God class creates system-wide dependency"
+      },
+      {
+        "component": "OrderController",
+        "coupledTo": ["OrderService", "CustomerService", "OrderRepository", "ProductRepository", "ApplicationUtility"],
+        "fanOut": 5,
+        "description": "Controller depends on too many components"
+      }
+    ],
+    "missingAbstractions": [
+      "No interfaces for services (tight coupling to implementations)",
+      "No repository interfaces (cannot mock for testing)",
+      "No DTOs (domain entities exposed to UI layer)",
+      "No command/query separation",
+      "No domain events"
+    ]
+  },
+  "microserviceBoundaries": {
+    "recommendedServices": [
+      {
+        "serviceName": "OrderManagementService",
+        "boundedContext": "Order Processing",
+        "responsibilities": [
+          "Order creation and lifecycle management",
+          "Order status transitions",
+          "Order validation",
+          "Order item management"
+        ],
+        "dataOwnership": ["orders", "order_items"],
+        "dotnetImplementation": {
+          "projectType": "ASP.NET Core Web API",
+          "architecture": "Clean Architecture + CQRS",
+          "patterns": ["MediatR for commands/queries", "FluentValidation", "AutoMapper"],
+          "database": "SQL Server with Entity Framework Core",
+          "communication": "REST API + Azure Service Bus for events"
+        },
+        "estimatedEffort": "4-6 weeks"
+      },
+      {
+        "serviceName": "CustomerManagementService",
+        "boundedContext": "Customer Identity & Profile",
+        "responsibilities": [
+          "Customer registration and authentication",
+          "Profile management",
+          "Loyalty program management",
+          "Customer preferences"
+        ],
+        "dataOwnership": ["customers", "customer_payments", "customer_rewards"],
+        "dotnetImplementation": {
+          "projectType": "ASP.NET Core Web API",
+          "architecture": "Clean Architecture",
+          "patterns": ["ASP.NET Core Identity", "JWT authentication", "Repository pattern"],
+          "database": "SQL Server with Entity Framework Core",
+          "communication": "REST API + Domain events"
+        },
+        "estimatedEffort": "3-5 weeks"
+      },
+      {
+        "serviceName": "InventoryService",
+        "boundedContext": "Product Catalog & Inventory",
+        "responsibilities": [
+          "Product catalog management",
+          "Inventory tracking",
+          "Stock availability checks",
+          "Inventory reservations"
+        ],
+        "dataOwnership": ["products", "inventory"],
+        "dotnetImplementation": {
+          "projectType": "ASP.NET Core Web API",
+          "architecture": "Event Sourcing for inventory changes",
+          "patterns": ["CQRS", "Event store", "Read model projections"],
+          "database": "SQL Server + EventStore",
+          "communication": "gRPC for synchronous calls, events for async"
+        },
+        "estimatedEffort": "3-4 weeks"
+      },
+      {
+        "serviceName": "PaymentService",
+        "boundedContext": "Payment Processing",
+        "responsibilities": [
+          "Payment processing",
+          "Payment method management",
+          "Refund handling",
+          "Payment history"
+        ],
+        "dataOwnership": ["payments", "transactions"],
+        "dotnetImplementation": {
+          "projectType": "ASP.NET Core Web API",
+          "architecture": "Hexagonal Architecture",
+          "patterns": ["Strategy pattern for payment gateways", "Saga pattern for distributed transactions"],
+          "database": "SQL Server with Entity Framework Core",
+          "communication": "REST API + Outbox pattern for reliability"
+        },
+        "estimatedEffort": "4-5 weeks"
+      },
+      {
+        "serviceName": "NotificationService",
+        "boundedContext": "Customer Communications",
+        "responsibilities": [
+          "Email notifications",
+          "Order confirmations",
+          "Shipping updates",
+          "Marketing communications"
+        ],
+        "dataOwnership": ["notification_templates", "notification_logs"],
+        "dotnetImplementation": {
+          "projectType": "ASP.NET Core Worker Service",
+          "architecture": "Event-driven architecture",
+          "patterns": ["Message queue consumers", "Template pattern", "Retry policies"],
+          "database": "SQL Server for templates, Redis for queue",
+          "communication": "Azure Service Bus subscriber + SendGrid/Azure Communication Services"
+        },
+        "estimatedEffort": "2-3 weeks"
+      },
+      {
+        "serviceName": "ReportingService",
+        "boundedContext": "Analytics & Reporting",
+        "responsibilities": [
+          "Sales reports",
+          "Customer analytics",
+          "Order statistics",
+          "Dashboard aggregations"
+        ],
+        "dataOwnership": ["reporting_aggregates", "analytics_snapshots"],
+        "dotnetImplementation": {
+          "projectType": "ASP.NET Core Web API",
+          "architecture": "CQRS with read-optimized models",
+          "patterns": ["Materialized views", "Dapper for read queries", "Background jobs for aggregation"],
+          "database": "SQL Server + Azure Analysis Services",
+          "communication": "REST API + SignalR for real-time updates"
+        },
+        "estimatedEffort": "3-4 weeks"
+      }
+    ],
+    "migrationStrategy": {
+      "phase1": "Extract NotificationService (lowest risk, clear boundary)",
+      "phase2": "Extract ReportingService (read-only, no writes)",
+      "phase3": "Extract PaymentService (critical but isolated)",
+      "phase4": "Extract InventoryService (moderate complexity)",
+      "phase5": "Decouple OrderService and CustomerService with events",
+      "phase6": "Final cleanup and optimization"
+    }
+  },
+  "modernizationRoadmap": {
+    "phase1_foundation": {
+      "duration": "4-6 weeks",
+      "priority": "CRITICAL",
+      "activities": [
+        "Upgrade Java to 17 LTS (or migrate to .NET 8)",
+        "Replace log4j with modern logging (Serilog in .NET)",
+        "Implement comprehensive unit tests (xUnit + Moq)",
+        "Setup CI/CD pipeline (GitHub Actions or Azure DevOps)",
+        "Containerize application (Docker)"
+      ],
+      "dotnetEquivalents": {
+        "framework": ".NET 8 (LTS)",
+        "logging": "Serilog with structured logging",
+        "testing": "xUnit, NUnit, Moq, FluentAssertions",
+        "cicd": "GitHub Actions or Azure DevOps",
+        "containerization": "Docker with multi-stage builds"
+      }
+    },
+    "phase2_decouple": {
+      "duration": "6-8 weeks",
+      "priority": "HIGH",
+      "activities": [
+        "Break circular dependency between OrderService and CustomerService",
+        "Decompose ApplicationUtility god class into focused services",
+        "Introduce service interfaces for dependency injection",
+        "Implement domain events to replace synchronous calls",
+        "Add DTOs to separate API contracts from domain models"
+      ],
+      "dotnetPatterns": [
+        "MediatR for domain events and CQRS",
+        "AutoMapper for DTO mapping",
+        "FluentValidation for validation pipeline",
+        "Built-in DI container for service registration"
+      ]
+    },
+    "phase3_richDomain": {
+      "duration": "4-6 weeks",
+      "priority": "MEDIUM",
+      "activities": [
+        "Enrich Order entity with business methods",
+        "Enrich Customer entity with business logic",
+        "Move validation from services to domain",
+        "Implement value objects for Money, Email, etc.",
+        "Add domain events for state changes"
+      ],
+      "dotnetPatterns": [
+        "Rich domain models with behavior",
+        "Value objects using C# records",
+        "Guard clauses for invariant validation",
+        "Domain events using MediatR.INotification"
+      ]
+    },
+    "phase4_layering": {
+      "duration": "6-8 weeks",
+      "priority": "HIGH",
+      "activities": [
+        "Implement Clean Architecture layers",
+        "Create CQRS commands and queries",
+        "Refactor controllers to thin API layer",
+        "Move business logic from repositories to domain services",
+        "Implement repository interfaces"
+      ],
+      "dotnetArchitecture": {
+        "presentation": "ASP.NET Core Web API (controllers, DTOs)",
+        "application": "Application services, command/query handlers, validators",
+        "domain": "Entities, value objects, domain services, domain events",
+        "infrastructure": "EF Core repositories, external integrations, file storage"
+      }
+    },
+    "phase5_microservices": {
+      "duration": "12-16 weeks",
+      "priority": "MEDIUM",
+      "activities": [
+        "Extract NotificationService (week 1-2)",
+        "Extract ReportingService (week 3-5)",
+        "Extract PaymentService (week 6-9)",
+        "Extract InventoryService (week 10-13)",
+        "Implement API Gateway (week 14-16)",
+        "Setup distributed tracing and monitoring"
+      ],
+      "dotnetInfrastructure": {
+        "hosting": "Azure App Service or Azure Kubernetes Service",
+        "messaging": "Azure Service Bus for async communication",
+        "apiGateway": "Azure API Management or Ocelot",
+        "observability": "Application Insights, Seq, ELK stack",
+        "resilience": "Polly for retry policies and circuit breakers"
+      }
+    },
+    "phase6_optimization": {
+      "duration": "4-6 weeks",
+      "priority": "LOW",
+      "activities": [
+        "Implement caching strategies (Redis)",
+        "Add performance monitoring and APM",
+        "Optimize database queries and indexes",
+        "Implement rate limiting and throttling",
+        "Setup auto-scaling policies"
+      ],
+      "dotnetFeatures": [
+        "IDistributedCache for Redis",
+        "Response caching middleware",
+        "Output caching (.NET 8+)",
+        "Rate limiting middleware (.NET 7+)",
+        "Health checks and readiness probes"
+      ]
+    }
+  },
+  "dotnetMigrationMapping": {
+    "javaToNetEquivalents": {
+      "SpringBoot": {
+        "dotnet": "ASP.NET Core",
+        "notes": "Use Program.cs with minimal hosting model (.NET 6+)"
+      },
+      "SpringDataJPA": {
+        "dotnet": "Entity Framework Core",
+        "notes": "More feature-rich, better LINQ support, migrations"
+      },
+      "SpringSecurity": {
+        "dotnet": "ASP.NET Core Identity + JWT",
+        "notes": "Built-in authentication/authorization middleware"
+      },
+      "HibernateORM": {
+        "dotnet": "Entity Framework Core or Dapper",
+        "notes": "EF Core for ORM, Dapper for micro-ORM performance"
+      },
+      "JacksonJSON": {
+        "dotnet": "System.Text.Json",
+        "notes": "High-performance JSON serialization built-in"
+      },
+      "Log4j": {
+        "dotnet": "Serilog or NLog",
+        "notes": "Structured logging with rich sink support"
+      },
+      "JUnit": {
+        "dotnet": "xUnit or NUnit",
+        "notes": "xUnit is .NET community standard"
+      },
+      "Mockito": {
+        "dotnet": "Moq or NSubstitute",
+        "notes": "Moq is most popular, NSubstitute has cleaner syntax"
+      },
+      "MavenGradle": {
+        "dotnet": "MSBuild + NuGet",
+        "notes": "Built into .NET SDK, no separate build tool needed"
+      },
+      "Servlet": {
+        "dotnet": "Kestrel web server",
+        "notes": "High-performance async web server"
+      }
+    }
+  },
+  "recommendations": {
+    "immediate": [
+      {
+        "action": "Address critical security vulnerabilities",
+        "reason": "Spring 4.x and log4j 1.x have known exploits",
+        "effort": "1 week",
+        "impact": "CRITICAL"
+      },
+      {
+        "action": "Add comprehensive test coverage",
+        "reason": "Current code has tight coupling making refactoring risky",
+        "effort": "2-3 weeks",
+        "impact": "HIGH"
+      },
+      {
+        "action": "Break OrderService-CustomerService circular dependency",
+        "reason": "Blocks independent development and testing",
+        "effort": "1 week",
+        "impact": "HIGH"
+      }
+    ],
+    "shortTerm": [
+      {
+        "action": "Decompose ApplicationUtility god class",
+        "reason": "Creates system-wide tight coupling",
+        "effort": "2-3 weeks",
+        "impact": "HIGH"
+      },
+      {
+        "action": "Introduce service interfaces for DI",
+        "reason": "Enable testing and future microservice extraction",
+        "effort": "1-2 weeks",
+        "impact": "MEDIUM"
+      },
+      {
+        "action": "Implement DTOs to separate layers",
+        "reason": "Currently exposing domain entities to UI layer",
+        "effort": "1 week",
+        "impact": "MEDIUM"
+      }
+    ],
+    "longTerm": [
+      {
+        "action": "Migrate to .NET 8 with Clean Architecture",
+        "reason": "Modern framework with better performance and patterns",
+        "effort": "12-16 weeks",
+        "impact": "HIGH"
+      },
+      {
+        "action": "Extract microservices based on bounded contexts",
+        "reason": "Enable independent scaling and deployment",
+        "effort": "16-20 weeks",
+        "impact": "MEDIUM"
+      },
+      {
+        "action": "Implement event-driven architecture",
+        "reason": "Decouple services and enable async communication",
+        "effort": "8-12 weeks",
+        "impact": "MEDIUM"
+      }
+    ]
+  },
+  "costBenefitAnalysis": {
+    "estimatedMigrationCost": {
+      "totalEffort": "40-50 weeks (1 team of 4 developers)",
+      "estimatedCost": "$400,000 - $600,000",
+      "breakdown": {
+        "phase1_foundation": "$60,000 - $90,000",
+        "phase2_decouple": "$90,000 - $120,000",
+        "phase3_richDomain": "$60,000 - $90,000",
+        "phase4_layering": "$90,000 - $120,000",
+        "phase5_microservices": "$180,000 - $240,000",
+        "phase6_optimization": "$60,000 - $90,000"
+      }
+    },
+    "expectedBenefits": {
+      "development": {
+        "velocity": "+30-50% after migration due to reduced coupling",
+        "bugReduction": "40-60% reduction in production defects",
+        "testability": "90%+ test coverage achievable with proper architecture"
+      },
+      "operations": {
+        "performance": "2-3x improvement with .NET 8 vs Java 8",
+        "scalability": "Independent service scaling reduces infrastructure costs",
+        "reliability": "Improved resilience with circuit breakers and retry policies"
+      },
+      "business": {
+        "timeToMarket": "30-40% faster feature delivery",
+        "technicalDebt": "80% reduction in architectural debt",
+        "talentAcquisition": "Easier to hire .NET developers than legacy Java"
+      }
+    },
+    "roi": {
+      "breakEvenPoint": "18-24 months",
+      "5YearSavings": "$800,000 - $1,200,000",
+      "riskMitigation": "Eliminates critical security vulnerabilities"
+    }
+  },
+  "successMetrics": {
+    "technical": [
+      "Code coverage > 80%",
+      "Cyclomatic complexity < 10 average",
+      "Zero circular dependencies",
+      "All services independently deployable",
+      "API response time < 100ms p95"
+    ],
+    "operational": [
+      "Deployment frequency: Multiple times per day",
+      "Mean time to recovery (MTTR) < 1 hour",
+      "Change failure rate < 5%",
+      "Zero critical security vulnerabilities"
+    ],
+    "business": [
+      "Feature delivery time reduced by 40%",
+      "Production incidents reduced by 60%",
+      "Infrastructure costs reduced by 30%",
+      "Developer satisfaction score > 8/10"
+    ]
+  }
+}

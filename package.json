@@ -1,0 +1,48 @@
+{
+  "name": "legacy-dependency-analyzer-agent",
+  "version": "1.0.0",
+  "description": "AI-powered agent that analyzes legacy codebases and generates visual dependency graphs with .NET modernization insights",
+  "main": "dist/index.js",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "tsx src/index.ts",
+    "demo": "tsx src/index.ts ./test-repos/legacy-java-app",
+    "dev": "tsx watch src/index.ts",
+    "clean": "rm -rf dist outputs/*",
+    "setup": "npm install && mkdir -p outputs && mkdir -p test-repos"
+  },
+  "keywords": [
+    "legacy-code",
+    "dependency-analysis",
+    "claude-agent",
+    "modernization",
+    "dotnet",
+    "java",
+    "cobol",
+    "enterprise",
+    "consultancy"
+  ],
+  "author": "Enterprise Consultancy Team",
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.1.35",
+    "dotenv": "^16.3.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "@types/node": "^20.10.6",
+    "tsx": "^4.7.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/legacy-dependency-analyzer-agent"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/legacy-dependency-analyzer-agent/issues"
+  },
+  "homepage": "https://github.com/your-org/legacy-dependency-analyzer-agent#readme"
+}

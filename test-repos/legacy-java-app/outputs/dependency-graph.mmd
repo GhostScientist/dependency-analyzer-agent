@@ -1,0 +1,168 @@
+```mermaid
+graph TD
+    %% Define all nodes with their package/layer
+    subgraph "UI Layer (Presentation)"
+        OC[OrderController<br/>606 LOC<br/>CRITICAL]
+    end
+
+    subgraph "Core/Service Layer (Business Logic)"
+        OS[OrderService<br/>291 LOC<br/>CIRCULAR DEP]
+        CS[CustomerService<br/>425 LOC<br/>CIRCULAR DEP]
+        ORD[Order Entity<br/>47 LOC<br/>ANEMIC]
+        CUST[Customer Entity<br/>67 LOC<br/>ANEMIC]
+    end
+
+    subgraph "Data Layer (Persistence)"
+        OR[OrderRepository<br/>399 LOC<br/>BUSINESS LOGIC]
+        CR[CustomerRepository<br/>64 LOC]
+        PR[ProductRepository<br/>Referenced]
+    end
+
+    subgraph "Utility Layer (Cross-Cutting)"
+        AU[ApplicationUtility<br/>419 LOC<br/>GOD CLASS]
+    end
+
+    subgraph "Configuration Layer"
+        DC[DatabaseConfiguration<br/>71 LOC]
+    end
+
+    %% UI Layer Dependencies (VIOLATIONS - UI to Data)
+    OC -->|direct access| OR
+    OC -->|bypasses service| PR
+    OC -->|uses| OS
+    OC -->|uses| CS
+    OC -->|depends on| AU
+
+    %% Service Layer Dependencies
+    OS -->|depends on| OR
+    OS -->|depends on| PR
+    OS -->|CIRCULAR| CS
+    OS -->|god class| AU
+
+    CS -->|depends on| CR
+    CS -->|CIRCULAR| OS
+    CS -->|god class| AU
+
+    %% Data Layer Dependencies (VIOLATIONS - Data to Service)
+    OR -->|depends on| AU
+    OR -->|uses entities| ORD
+    CR -->|depends on| AU
+    CR -->|uses entities| CUST
+
+    %% God Class Dependencies (VIOLATIONS - Utility knows everything)
+    AU -->|imports| OS
+    AU -->|imports| CS
+    AU -->|imports| OR
+    AU -->|imports| CR
+    AU -->|imports| OC
+
+    %% Configuration Dependencies
+    DC -->|depends on| AU
+
+    %% Style definitions
+    classDef critical fill:#ff6b6b,stroke:#c92a2a,stroke-width:3px,color:#fff
+    classDef circular fill:#ffa94d,stroke:#e67700,stroke-width:3px,color:#000
+    classDef violation fill:#ffec99,stroke:#fab005,stroke-width:2px,color:#000
+    classDef godclass fill:#ff0000,stroke:#8b0000,stroke-width:4px,color:#fff
+    classDef anemic fill:#d0d0d0,stroke:#808080,stroke-width:2px,color:#000
+
+    class OC critical
+    class OS,CS circular
+    class OR,AU violation
+    class AU godclass
+    class ORD,CUST anemic
+
+    %% Legend
+    subgraph "Legend"
+        L1[CRITICAL: Layer violation]
+        L2[CIRCULAR: Circular dependency]
+        L3[GOD CLASS: Too many responsibilities]
+        L4[ANEMIC: No business logic]
+    end
+
+    class L1 critical
+    class L2 circular
+    class L3 godclass
+    class L4 anemic
+```
+
+## Dependency Analysis Summary
+
+### Critical Circular Dependencies
+1. **OrderService ↔ CustomerService**
+   - `OrderService.createOrder()` → `CustomerService.isCustomerEligible()`
+   - `CustomerService.isCustomerEligible()` → `OrderService.getCustomerOrders()`
+   - **Impact**: Cannot test in isolation, tight coupling, fragile design
+
+### God Class Anti-Pattern
+**ApplicationUtility** is a massive god class with 419 lines containing:
+- Database utilities (raw SQL execution)
+- Order processing business logic
+- Customer validation
+- Email sending
+- Reporting generation
+- Session management
+- File handling
+- Configuration management
+- Caching
+- Audit logging
+- Payment processing
+- Inventory management
+
+**All layers depend on this god class**, creating system-wide tight coupling.
+
+### Layer Violations
+
+#### UI → Data (Critical Violation)
+- `OrderController` directly accesses `OrderRepository` (line 46)
+- `OrderController` directly accesses `ProductRepository` (line 49)
+- Controllers contain business logic (discount calculation, status validation)
+
+#### Data → Utility (Violation)
+- `OrderRepository` depends on `ApplicationUtility` (line 36)
+- `CustomerRepository` depends on `ApplicationUtility` (line 23)
+- Repositories contain business validation logic
+
+#### Configuration → Utility (Violation)
+- `DatabaseConfiguration` depends on `ApplicationUtility` (line 24)
+
+### Anemic Domain Models
+Both `Order` and `Customer` entities are pure data structures with:
+- Zero business logic
+- Only getters/setters
+- No domain behavior
+- All business rules external to the domain
+
+### Suggested Microservice Boundaries
+
+Based on bounded contexts and domain analysis:
+
+1. **Order Management Service**
+   - Order creation, status management
+   - Order items management
+   - Order validation
+
+2. **Customer Management Service**
+   - Customer registration & authentication
+   - Profile management
+   - Loyalty program
+
+3. **Inventory Service**
+   - Product catalog
+   - Inventory tracking
+   - Availability checking
+
+4. **Payment Service**
+   - Payment processing
+   - Payment history
+   - Refund management
+
+5. **Notification Service**
+   - Email notifications
+   - Order confirmations
+   - Shipping updates
+
+6. **Reporting Service**
+   - Sales reports
+   - Analytics
+   - Dashboard data
